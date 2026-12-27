@@ -80,12 +80,19 @@ endif()
 target_include_directories(cf_engine PUBLIC engine watch)
 target_link_libraries(cf_engine PUBLIC cf_core)
 
+# src_ArchiveEngine (submodule third_party/src_ArchiveEngine): only its util module, for arc::Sha256.
+set(ARC_BUILD_ARCHIVE OFF)
+set(ARC_BUILD_FS OFF)
+set(ARC_BUILD_NET OFF)
+set(ARC_BUILD_TAG OFF)
+add_subdirectory(third_party/src_ArchiveEngine)
+
 add_library(cf_core STATIC
     core/align.cc
     core/sha256.cc core/pcm.cc core/analysis.cc core/naming.cc
     core/validation.cc core/spec.cc core/template.cc core/library.cc store/store.cc)
 target_include_directories(cf_core PUBLIC core store)
-target_link_libraries(cf_core PUBLIC cf_flac PkgConfig::SOXR PkgConfig::SQLITE PkgConfig::LIBZIP
+target_link_libraries(cf_core PUBLIC arc_util cf_flac PkgConfig::SOXR PkgConfig::SQLITE PkgConfig::LIBZIP
     nlohmann_json::nlohmann_json Threads::Threads)
 
 # The command line, the stub engine and the analyzer tool live in the sibling repository test_Clipforge.
