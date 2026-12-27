@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 project(clipforge LANGUAGES C CXX)
 
-# ---- Shared first-party libraries: git submodules under third_party/ (src_VkCanvasLbLaw, which itself bundles src_VulkanFontEngine).
-# Without submodules (not initialised) the siblings ../src_VkCanvasLbLaw etc. are used. Override with -D...=path.
+# ---- Shared first-party libraries: git submodules under third_party/ (src_VulkanCanvas, which itself bundles src_VulkanFontEngine).
+# Without submodules (not initialised) the siblings ../src_VulkanCanvas etc. are used. Override with -D...=path.
 function(cf_default_dir var sub sibling)
     if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/third_party/${sub}/CMakeLists.txt")
         set(${var} "${CMAKE_CURRENT_LIST_DIR}/third_party/${sub}" PARENT_SCOPE)
@@ -11,17 +11,17 @@ function(cf_default_dir var sub sibling)
         set(${var} "${_d}" PARENT_SCOPE)
     endif()
 endfunction()
-cf_default_dir(_cf_vkc  src_VkCanvasLbLaw   src_VkCanvasLbLaw)
-# The font engine is bundled by the canvas (third_party/src_VkCanvasLbLaw/src_VulkanFontEngine): one copy, no duplicate submodule.
+cf_default_dir(_cf_vkc  src_VulkanCanvas   src_VulkanCanvas)
+# The font engine is bundled by the canvas (third_party/src_VulkanCanvas/src_VulkanFontEngine): one copy, no duplicate submodule.
 if(EXISTS "${_cf_vkc}/src_VulkanFontEngine/CMakeLists.txt")
     set(_cf_font "${_cf_vkc}/src_VulkanFontEngine")
 else()
     get_filename_component(_cf_font "${CMAKE_CURRENT_LIST_DIR}/../src_VulkanFontEngine" ABSOLUTE)
 endif()
-cf_default_dir(_cf_vkcomp src_VkCompute      src_VkCompute)
-set(VK_CANVAS_DIR   "${_cf_vkc}"    CACHE PATH "src_VkCanvasLbLaw checkout (submodule third_party/src_VkCanvasLbLaw)")
+cf_default_dir(_cf_vkcomp src_VulkanCompute      src_VulkanCompute)
+set(VK_CANVAS_DIR   "${_cf_vkc}"    CACHE PATH "src_VulkanCanvas checkout (submodule third_party/src_VulkanCanvas)")
 set(FONT_ENGINE_DIR "${_cf_font}"   CACHE PATH "src_VulkanFontEngine checkout (bundled by the canvas submodule)")
-set(VKC_DIR         "${_cf_vkcomp}" CACHE PATH "src_VkCompute checkout (optional, not used by Clipforge itself)")
+set(VKC_DIR         "${_cf_vkcomp}" CACHE PATH "src_VulkanCompute checkout (optional, not used by Clipforge itself)")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -102,16 +102,16 @@ add_library(cf_app STATIC gui/app_model.cc)
 target_include_directories(cf_app PUBLIC gui)
 target_link_libraries(cf_app PUBLIC cf_engine)
 
-# Linux (Wayland) glue of the canvas engine: copy of test_VkCanvasLbLaw/glue/linux (recipe in doc_VkCanvasLbLaw). A future
+# Linux (Wayland) glue of the canvas engine: copy of test_VulkanCanvas/glue/linux (recipe in doc_VulkanCanvas). A future
 # src_linux_Clipforge keeps its own copy and sets CF_LINUX_GLUE_DIR; until then the working copy is used.
-get_filename_component(_cf_glue "${CMAKE_CURRENT_LIST_DIR}/../test_VkCanvasLbLaw/glue/linux" ABSOLUTE)
+get_filename_component(_cf_glue "${CMAKE_CURRENT_LIST_DIR}/../test_VulkanCanvas/glue/linux" ABSOLUTE)
 set(CF_LINUX_GLUE_DIR "${_cf_glue}" CACHE PATH "Wayland glue of the canvas engine (glue/linux)")
 
 # ---------- the GUI: Vulkan + Wayland through the framework audio_recorder carries ----------
 option(CLIPFORGE_BUILD_GUI "Build the Vulkan GUI" ON)
 if(CLIPFORGE_BUILD_GUI AND CF_HAVE_RECORDER AND EXISTS ${VK_CANVAS_DIR}/app_shell/CMakeLists.txt
    AND EXISTS ${FONT_ENGINE_DIR}/CMakeLists.txt AND EXISTS ${CF_LINUX_GLUE_DIR}/CMakeLists.txt)
-    # app_shell is part of the canvas repo (src_VkCanvasLbLaw/app_shell); both it and the font engine are the SHARED
+    # app_shell is part of the canvas repo (src_VulkanCanvas/app_shell); both it and the font engine are the SHARED
     # checkouts next to the apps (VK_CANVAS_DIR / FONT_ENGINE_DIR, defined at the top of this file).
     set(APP_SHELL_DIR ${VK_CANVAS_DIR}/app_shell)
     set(VCE_WITH_TEXT ON CACHE BOOL "" FORCE)
