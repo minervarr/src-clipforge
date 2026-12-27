@@ -102,15 +102,10 @@ add_library(cf_app STATIC gui/app_model.cc)
 target_include_directories(cf_app PUBLIC gui)
 target_link_libraries(cf_app PUBLIC cf_engine)
 
-# Linux (Wayland) glue of the canvas engine: copy of test_VulkanCanvas/glue/linux (recipe in doc_VulkanCanvas). A future
-# src_linux_Clipforge keeps its own copy and sets CF_LINUX_GLUE_DIR; until then the working copy is used.
-get_filename_component(_cf_glue "${CMAKE_CURRENT_LIST_DIR}/../test_VulkanCanvas/glue/linux" ABSOLUTE)
-set(CF_LINUX_GLUE_DIR "${_cf_glue}" CACHE PATH "Wayland glue of the canvas engine (glue/linux)")
-
 # ---------- the GUI: Vulkan + Wayland through the framework audio_recorder carries ----------
 option(CLIPFORGE_BUILD_GUI "Build the Vulkan GUI" ON)
 if(CLIPFORGE_BUILD_GUI AND CF_HAVE_RECORDER AND EXISTS ${VK_CANVAS_DIR}/app_shell/CMakeLists.txt
-   AND EXISTS ${FONT_ENGINE_DIR}/CMakeLists.txt AND EXISTS ${CF_LINUX_GLUE_DIR}/CMakeLists.txt)
+   AND EXISTS ${FONT_ENGINE_DIR}/CMakeLists.txt)
     # app_shell is part of the canvas repo (src_VulkanCanvas/app_shell); both it and the font engine are the SHARED
     # checkouts next to the apps (VK_CANVAS_DIR / FONT_ENGINE_DIR, defined at the top of this file).
     set(APP_SHELL_DIR ${VK_CANVAS_DIR}/app_shell)
@@ -121,9 +116,6 @@ if(CLIPFORGE_BUILD_GUI AND CF_HAVE_RECORDER AND EXISTS ${VK_CANVAS_DIR}/app_shel
     set(APP_SHELL_WINDOW_TITLE "Clipforge"  CACHE STRING "" FORCE)
     set(APP_SHELL_APP_ID       "clipforge"  CACHE STRING "" FORCE)
     add_subdirectory(${APP_SHELL_DIR} app_shell_build)
-    # Wayland glue (window, input, app_shell host) is not in the canvas repo any more: working copy in CF_LINUX_GLUE_DIR.
-    add_subdirectory(${CF_LINUX_GLUE_DIR} vk_canvas_linux_build)
-
     include(${RECORDER_SLANGC_CMAKE})
     recorder_resolve_slangc()
     include(${VK_CANVAS_DIR}/cmake/VceShaders.cmake)
@@ -135,15 +127,12 @@ if(CLIPFORGE_BUILD_GUI AND CF_HAVE_RECORDER AND EXISTS ${VK_CANVAS_DIR}/app_shel
     file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/generated)
     configure_file(${RECORDER_MIN_TEXT_SIZE_HEADER} ${CMAKE_CURRENT_BINARY_DIR}/generated/ui_min_text_size.gen.h COPYONLY)
 
-    add_executable(clipforge_gui gui/clipforge_view.cc gui/main.cc)
-    set_target_properties(clipforge_gui PROPERTIES OUTPUT_NAME clipforge-gui)
-    target_include_directories(clipforge_gui PRIVATE gui ${CMAKE_CURRENT_BINARY_DIR}/generated)
-    target_compile_definitions(clipforge_gui PRIVATE CF_DATA_DIR="${CF_INSTALL_DATA_DIR}")
-    target_link_libraries(clipforge_gui PRIVATE cf_app app_shell app_shell_wayland vk_canvas_engine vk_canvas_text vk_canvas_wayland Threads::Threads)
-    add_dependencies(clipforge_gui cf_shaders_font cf_shaders_compute cf_shaders_canvas)
-    add_custom_command(TARGET clipforge_gui POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:clipforge_gui>/assets/fonts
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RECORDER_FONT_FILE} $<TARGET_FILE_DIR:clipforge_gui>/assets/fonts/cmu.ttf)
+    # The view. The program (entry point, window system) belongs to each platform repository.
+    add_library(cf_view STATIC gui/clipforge_view.cc)
+    target_include_directories(cf_view PUBLIC gui ${CMAKE_CURRENT_BINARY_DIR}/generated)
+    target_link_libraries(cf_view PUBLIC cf_app app_shell vk_canvas_engine vk_canvas_text Threads::Threads)
+    add_dependencies(cf_view cf_shaders_font cf_shaders_compute cf_shaders_canvas)
+    set(CF_FONT_FILE "${RECORDER_FONT_FILE}" CACHE INTERNAL "font the view draws with")
 endif()
 
 # ---------- install: data (profiles, templates) beside the binaries; CLIPFORGE_DATA / CF_DATA_DIR points at it ----------
